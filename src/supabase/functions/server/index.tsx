@@ -3,6 +3,29 @@ import { cors } from 'npm:hono/cors';
 import { logger } from 'npm:hono/logger';
 import * as kv from './kv_store.tsx';
 
+// --- Type Definitions ---
+
+interface BusinessRegistrationBody {
+  name: string;
+  category: string;
+  location: string;
+  gst?: string;
+  description?: string;
+  phone?: string;
+  email?: string;
+  products?: any[]; // Consider defining a Product type
+}
+
+type AiContentType = 'product-description' | 'social-post' | 'marketing-campaign';
+
+interface AiGenerateBody {
+  type: AiContentType;
+  prompt: string;
+  context?: {
+    [key: string]: any;
+  };
+}
+
 const app = new Hono();
 
 // Middleware
@@ -21,7 +44,7 @@ app.get('/make-server-592c9155/health', (c) => {
 // Business registration endpoint
 app.post('/make-server-592c9155/business/register', async (c) => {
   try {
-    const body = await c.req.json();
+    const body = await c.req.json<BusinessRegistrationBody>();
     const { name, category, location, gst, description, phone, email, products } = body;
 
     if (!name || !category || !location) {
@@ -166,26 +189,30 @@ app.post('/make-server-592c9155/inquiry', async (c) => {
   }
 });
 
+const aiContentGenerators: Record<AiContentType, (context: any) => string> = {
+  'product-description': (context) => 
+    `Beautiful handcrafted ${context?.productName || 'item'} made with traditional techniques and premium materials. Each piece is unique and carefully crafted by skilled artisans, perfect for discerning customers who appreciate quality and authenticity.`,
+  'social-post': (context) => 
+    `🌟 Discover authentic handmade treasures! 🌟\n\nOur ${context?.productName || 'products'} combine traditional craftsmanship with modern appeal. Each piece tells a story of skill, passion, and cultural heritage.\n\n✨ Handcrafted with love\n✨ Premium quality materials\n✨ Supporting local artisans\n\n#Handmade #LocalArtisan #AuthenticCrafts #SupportLocal`,
+  'marketing-campaign': (context) => 
+    `Limited Time Offer: ${context?.campaignName || 'Special Sale'}\n\nDiscover our exclusive collection of handcrafted items, now with special pricing!\n\n🎯 20% OFF on orders above ₹1000\n🚚 Free delivery within 5km\n💎 Premium quality guaranteed\n\nOffer valid until ${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()}\n\nDon't miss out on authentic craftsmanship at unbeatable prices!`,
+};
+
 // AI content generation
 app.post('/make-server-592c9155/ai/generate', async (c) => {
   try {
-    const { type, prompt, context } = await c.req.json();
+    const { type, context } = await c.req.json<AiGenerateBody>();
+
+    const generator = aiContentGenerators[type];
     
-    let generatedContent = '';
-    
-    switch (type) {
-      case 'product-description':
-        generatedContent = `Beautiful handcrafted ${context?.productName || 'item'} made with traditional techniques and premium materials. Each piece is unique and carefully crafted by skilled artisans, perfect for discerning customers who appreciate quality and authenticity.`;
-        break;
-      case 'social-post':
-        generatedContent = `🌟 Discover authentic handmade treasures! 🌟\n\nOur ${context?.productName || 'products'} combine traditional craftsmanship with modern appeal. Each piece tells a story of skill, passion, and cultural heritage.\n\n✨ Handcrafted with love\n✨ Premium quality materials\n✨ Supporting local artisans\n\n#Handmade #LocalArtisan #AuthenticCrafts #SupportLocal`;
-        break;
-      case 'marketing-campaign':
-        generatedContent = `Limited Time Offer: ${context?.campaignName || 'Special Sale'}\n\nDiscover our exclusive collection of handcrafted items, now with special pricing!\n\n🎯 20% OFF on orders above ₹1000\n🚚 Free delivery within 5km\n💎 Premium quality guaranteed\n\nOffer valid until ${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString()}\n\nDon't miss out on authentic craftsmanship at unbeatable prices!`;
-        break;
-      default:
-        generatedContent = 'AI content generated successfully based on your requirements.';
+    if (!generator) {
+      return c.json({
+        success: false,
+        error: `Invalid AI content type: ${type}`
+      }, 400);
     }
+
+    const generatedContent = generator(context);
 
     return c.json({ 
       success: true, 

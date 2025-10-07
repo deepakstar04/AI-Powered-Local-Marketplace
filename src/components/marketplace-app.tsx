@@ -120,12 +120,6 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
   const [aiRecommendations, setAiRecommendations] = useState<Product[]>([]);
 
   useEffect(() => {
-    // Generate AI recommendations based on user behavior
-    const recommendations = sampleProducts.slice(0, 2);
-    setAiRecommendations(recommendations);
-  }, []);
-
-  useEffect(() => {
     let filtered = sampleProducts;
 
     // Filter by search query
@@ -162,7 +156,11 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
     }
 
     setFilteredProducts(filtered);
-  }, [searchQuery, selectedCategory, priceRange, sortBy]);
+
+    // Generate AI recommendations based on user behavior (mock)
+    const recommendations = sampleProducts.slice(0, 2);
+    setAiRecommendations(recommendations);
+  }, [searchQuery, selectedCategory, priceRange, sortBy, sampleProducts]);
 
   const toggleWishlist = (productId: string) => {
     setWishlist(prev => 
@@ -181,80 +179,6 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
   const contactSeller = (businessName: string) => {
     toast.success(`Notification sent to ${businessName}! They'll contact you soon.`);
   };
-
-  const ProductCard = ({ product }: { product: Product }) => (
-    <Card className="group hover:shadow-lg transition-all duration-300 bg-white/80 backdrop-blur-sm">
-      <CardHeader className="p-0">
-        <div className="relative">
-          <img 
-            src={product.image} 
-            alt={product.name}
-            className="w-full h-48 object-cover rounded-t-lg"
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm hover:bg-white"
-            onClick={() => toggleWishlist(product.id)}
-          >
-            <Heart className={`w-4 h-4 ${wishlist.includes(product.id) ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
-          </Button>
-          <Badge className="absolute top-2 left-2 bg-green-600">
-            {product.distance}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="p-4 space-y-3">
-        <div>
-          <h3 className="font-semibold text-lg">{product.name}</h3>
-          <p className="text-sm text-gray-600">{product.businessName}</p>
-          <div className="flex items-center space-x-1 text-sm text-gray-500">
-            <MapPin className="w-3 h-3" />
-            <span>{product.location}</span>
-          </div>
-        </div>
-        
-        <p className="text-sm text-gray-700 line-clamp-2">{product.description}</p>
-        
-        <div className="flex items-center space-x-2">
-          <div className="flex items-center space-x-1">
-            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-            <span className="text-sm font-medium">{product.rating}</span>
-            <span className="text-sm text-gray-500">({product.reviews})</span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-1">
-          {product.tags.slice(0, 3).map(tag => (
-            <Badge key={tag} variant="secondary" className="text-xs">
-              {tag}
-            </Badge>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-between pt-2">
-          <div className="text-xl font-bold text-green-600">
-            ₹{product.price}
-          </div>
-          <div className="flex space-x-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => contactSeller(product.businessName)}
-            >
-              <MessageCircle className="w-4 h-4" />
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => addToCart(product.id)}
-            >
-              <ShoppingCart className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
 
   return (
     <div className="space-y-6">
@@ -381,7 +305,14 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
               
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {filteredProducts.map(product => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard 
+                    key={product.id} 
+                    product={product} 
+                    wishlist={wishlist}
+                    toggleWishlist={toggleWishlist}
+                    addToCart={addToCart}
+                    contactSeller={contactSeller}
+                  />
                 ))}
               </div>
             </>
@@ -403,7 +334,14 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {aiRecommendations.map(product => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard 
+                key={product.id} 
+                product={product} 
+                wishlist={wishlist}
+                toggleWishlist={toggleWishlist}
+                addToCart={addToCart}
+                contactSeller={contactSeller}
+              />
             ))}
           </div>
 
@@ -436,7 +374,14 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
             {sampleProducts
               .sort((a, b) => parseFloat(a.distance) - parseFloat(b.distance))
               .map(product => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard 
+                  key={product.id} 
+                  product={product} 
+                  wishlist={wishlist}
+                  toggleWishlist={toggleWishlist}
+                  addToCart={addToCart}
+                  contactSeller={contactSeller}
+                />
               ))}
           </div>
         </TabsContent>
@@ -445,7 +390,9 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
       {/* Floating Cart */}
       {cart.length > 0 && (
         <div className="fixed bottom-6 right-6">
-          <Button className="rounded-full w-14 h-14 shadow-lg relative">
+          <Button
+            className="rounded-full w-14 h-14 shadow-lg relative"
+          >
             <ShoppingCart className="w-6 h-6" />
             <Badge className="absolute -top-2 -right-2 bg-red-500 text-white text-xs">
               {cart.length}
@@ -454,5 +401,89 @@ export function MarketplaceApp({ previewMode = false }: MarketplaceAppProps) {
         </div>
       )}
     </div>
+  );
+}
+
+interface ProductCardProps {
+  product: Product;
+  wishlist: string[];
+  toggleWishlist: (id: string) => void;
+  addToCart: (id: string) => void;
+  contactSeller: (name: string) => void;
+}
+
+function ProductCard({ product, wishlist, toggleWishlist, addToCart, contactSeller }: ProductCardProps) {
+  return (
+    <Card className="group hover:shadow-lg transition-all duration-300 bg-white/80 backdrop-blur-sm">
+      <CardHeader className="p-0">
+        <div className="relative">
+          <img 
+            src={product.image} 
+            alt={product.name}
+            className="w-full h-48 object-cover rounded-t-lg"
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="absolute top-2 right-2 bg-white/80 backdrop-blur-sm hover:bg-white"
+            onClick={() => toggleWishlist(product.id)}
+          >
+            <Heart className={`w-4 h-4 ${wishlist.includes(product.id) ? 'fill-red-500 text-red-500' : 'text-gray-600'}`} />
+          </Button>
+          <Badge className="absolute top-2 left-2 bg-green-600">
+            {product.distance}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 space-y-3">
+        <div>
+          <h3 className="font-semibold text-lg">{product.name}</h3>
+          <p className="text-sm text-gray-600">{product.businessName}</p>
+          <div className="flex items-center space-x-1 text-sm text-gray-500">
+            <MapPin className="w-3 h-3" />
+            <span>{product.location}</span>
+          </div>
+        </div>
+        
+        <p className="text-sm text-gray-700 line-clamp-2">{product.description}</p>
+        
+        <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-1">
+            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+            <span className="text-sm font-medium">{product.rating}</span>
+            <span className="text-sm text-gray-500">({product.reviews})</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1">
+          {product.tags.slice(0, 3).map(tag => (
+            <Badge key={tag} variant="secondary" className="text-xs">
+              {tag}
+            </Badge>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between pt-2">
+          <div className="text-xl font-bold text-green-600">
+            ₹{product.price}
+          </div>
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => contactSeller(product.businessName)}
+            >
+              <MessageCircle className="w-4 h-4" />
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => addToCart(product.id)}
+            >
+              <ShoppingCart className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
